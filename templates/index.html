@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>CSVチャット分析AI</title>
+<style>
+body { font-family: sans-serif; margin:20px; }
+#chat { border:1px solid #ccc; padding:10px; height:400px; overflow-y:auto; }
+.bot { color: white; background: #007bff; padding:5px 10px; border-radius:10px; margin:5px; display:inline-block; }
+.user { color: black; background: #eee; padding:5px 10px; border-radius:10px; margin:5px; display:inline-block; float: right; clear:both; }
+#inputArea { margin-top:10px; }
+</style>
+</head>
+<body>
+<h1>CSVチャット分析AI</h1>
+
+<form method="POST" enctype="multipart/form-data">
+    <input type="file" name="file">
+    <button type="submit">CSVアップロード</button>
+</form>
+
+{% if table %}
+<h2>CSVプレビュー</h2>
+{{ table|safe }}
+{% endif %}
+
+<h2>分析結果チャット</h2>
+<div id="chat">
+{% if advice %}
+<div class="bot">{{ advice }}</div>
+{% endif %}
+</div>
+
+<div id="inputArea">
+<input type="text" id="userInput" placeholder="質問を入力してEnter" style="width:80%">
+<button onclick="sendMessage()">送信</button>
+</div>
+
+<script>
+let history = [];
+
+function addMessage(text, cls) {
+    const chat = document.getElementById("chat");
+    const div = document.createElement("div");
+    div.className = cls;
+    div.innerText = text;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+function sendMessage() {
+    const input = document.getElementById("userInput");
+    const text = input.value.trim();
+    if(!text) return;
+    addMessage(text, "user");
+    input.value = "";
+    fetch("/ask", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({question:text, history:history})
+    })
+    .then(r=>r.json())
+    .then(data=>{
+        addMessage(data.answer, "bot");
+        history = data.history;
+    });
+}
+</script>
+</body>
+</html>
